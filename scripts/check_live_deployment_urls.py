@@ -31,6 +31,18 @@ URLS = {
 _RETRY_DELAYS = (5, 10, 20, 40, 80, 90)
 _MAX_RETRIES = len(_RETRY_DELAYS) + 1
 
+# 429 = the host throttled the probe; 502/503/504 = a free-tier instance is
+# booting. Both are transient. A status that persists still fails the check.
+_RETRYABLE_STATUS = frozenset({429, 502, 503, 504})
+_MAX_RETRY_AFTER = 90
+
+
+def _retry_delay(exc: HTTPError, attempt: int) -> int:
+    """Return the scheduled delay, or a longer ``Retry-After`` capped at 90 s."""
+    value = (exc.headers.get("Retry-After") or "").strip() if exc.headers else ""
+    requested = int(value) if value.isdecimal() else 0
+    return max(_RETRY_DELAYS[attempt], min(requested, _MAX_RETRY_AFTER))
+
 
 def _is_timeout(exc: URLError) -> bool:
     reason = exc.reason.__class__.__name__
@@ -44,9 +56,8 @@ def _status(url: str) -> int | str:
             with urlopen(req, timeout=30) as response:
                 return int(response.status)
         except HTTPError as exc:
-            # 502/503/504 while a free-tier instance boots deserves a retry too.
-            if exc.code in (502, 503, 504) and attempt < _MAX_RETRIES - 1:
-                time.sleep(_RETRY_DELAYS[attempt])
+            if exc.code in _RETRYABLE_STATUS and attempt < _MAX_RETRIES - 1:
+                time.sleep(_retry_delay(exc, attempt))
                 continue
             return int(exc.code)
         except URLError as exc:

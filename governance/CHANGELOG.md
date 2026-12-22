@@ -6,6 +6,12 @@ All notable changes to this project are documented here. This file follows [Keep
 
 ## [Unreleased]
 
+### F-021 probe retries HTTP 429 (2026-12-22)
+
+- `scripts/check_live_deployment_urls.py` returned a 429 at once and failed the Adversary job
+  (run #376) for a demo that answered 200 minutes later. It now retries 429 like 502/503/504 and
+  honours `Retry-After` up to 90 s. A persistent 429 still fails. Recurrence 4 logged on F-021.
+
 ### Walk-forward report regenerated with full NUTS (2026-11-04)
 
 - `reports/module_c/walk_forward_loo_report.md` and `_metrics.json` regenerated without
