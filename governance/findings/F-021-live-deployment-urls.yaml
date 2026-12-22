@@ -4,8 +4,8 @@ category: fake_completion
 kind: recurrence_invariant
 status: closed
 opened_at: 2026-06-08
-closed_at: 2026-07-15
-recurrence_count: 3
+closed_at: 2026-12-22
+recurrence_count: 4
 evidence: |
   README badges advertise Module A Streamlit, Module B FastAPI docs, and Module C
   Quarto report URLs as public artifacts. A live check on 2026-06-08 returned
@@ -77,3 +77,12 @@ notes: |
   keepalive.yml pinging Module A every 10 minutes) remains in place to
   keep this durable; per stated policy, any future Adversary timeout
   reopens this finding rather than leaving it falsely closed.
+
+  Recurrence 4, 2026-12-22: Adversary run #376 observed
+  module_a_streamlit=429 (Module B and C returned 200). The probe retried
+  502/503/504 and timeouts but returned a 429 at once. A manual request
+  minutes later returned 200; why the host sent 429 is not established.
+  The probe now retries 429 on the same schedule and honours a numeric
+  Retry-After, capped at 90s. A 429 that persists still fails the check.
+  Reopened and re-closed in the same PR after the verification script
+  passed against the live URLs.
